@@ -1,0 +1,7 @@
+#!/usr/bin/with-contenv bash
+# Runs the Telegram bot as user `abc` (uid 1000), the same user/session as the
+# Obsidian app — so the official CLI (~/.local/bin/obsidian) connects to that
+# running instance. HOME=/config makes `~` resolve to the persisted hostPath.
+cd /app || exit 1
+export HOME=/config
+exec s6-setuidgid abc /usr/local/bin/node /app/dist/index.js
