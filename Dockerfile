@@ -8,20 +8,40 @@ RUN npm install
 COPY src ./src
 RUN npm run typecheck && npm run build   # -> dist/index.js
 
-# ---- Stage 2: Obsidian (real app) + the bot in one image --------------------
-# Pinned linuxserver base — Obsidian 1.12.7 (>= 1.12.7 required by the CLI).
-# Runs as user `abc` (uid/gid 1000) with HOME=/config under s6-overlay v3.
+# ---- Stage 2: Obsidian (real app) + bot, on a plain Xvfb desktop ------------
+# Pinned linuxserver base — ships Obsidian 1.12.7 (>= 1.12.7, needed by the CLI),
+# the Electron runtime libs, Xvfb and openbox. We DROP its Selkies/labwc desktop
+# (which requires a GPU to composite and renders black on this GPU-less node) and
+# run Obsidian on a plain Xvfb virtual display instead — rock-solid software
+# rendering at a fixed resolution, the standard headless-Electron setup.
 FROM lscr.io/linuxserver/obsidian:v1.12.7-ls137
 
-# Node runtime only — grammY is pure JS (no native deps), so the single node
-# binary from the slim image is all we need. The base is Ubuntu (glibc), which
-# runs the Debian-built node binary fine.
+# Node runtime for the bot (grammY is pure JS, no native deps).
 COPY --from=node:22-slim /usr/local/bin/node /usr/local/bin/node
-
-# Bundled bot.
 COPY --from=build /build/dist /app/dist
 
-# s6 longrun service (root/etc/s6-overlay/s6-rc.d/teledian-bot/...) wired into
-# the linuxserver `user` bundle so it starts with Obsidian and restarts with it.
+# x11vnc for one-time GUI config (LiveSync creds, enable CLI, templates).
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends x11vnc && \
+    rm -rf /var/lib/apt/lists/*
+
+# Disable the base image's labwc/Selkies streaming desktop + its X server by
+# removing those longrun services from the s6 `user` bundle. Removed together
+# they are all leaves (nothing we keep depends on them), so the graph stays
+# valid. We KEEP the init-* one-shots (init-config depends on init-selkies-end —
+# removing them would break core init); they just prep config dirs and exit.
+# This leaves exactly the stack validated by hand: our own Xvfb + openbox +
+# Obsidian, with no labwc/Selkies/GPU compositor involved.
+RUN cd /etc/s6-overlay/s6-rc.d/user/contents.d && \
+    rm -f svc-de svc-selkies svc-xorg svc-xsettingsd svc-dbus \
+          svc-watchdog svc-nginx svc-pulseaudio svc-docker
+
+# Our services (svc-xvfb, svc-openbox, svc-obsidian, svc-x11vnc, teledian-bot),
+# the openbox maximize rule, and the s6 wiring.
 COPY root/ /
-RUN chmod +x /etc/s6-overlay/s6-rc.d/teledian-bot/run
+RUN chmod +x \
+      /etc/s6-overlay/s6-rc.d/svc-xvfb/run \
+      /etc/s6-overlay/s6-rc.d/svc-openbox/run \
+      /etc/s6-overlay/s6-rc.d/svc-obsidian/run \
+      /etc/s6-overlay/s6-rc.d/svc-x11vnc/run \
+      /etc/s6-overlay/s6-rc.d/teledian-bot/run

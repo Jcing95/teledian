@@ -1,0 +1,5 @@
+#!/usr/bin/with-contenv bash
+# Minimal WM so Obsidian's window is mapped, focused and maximized (see the
+# maximize rule in /etc/xdg/openbox/rc.xml). Wait for Xvfb first.
+for i in $(seq 1 60); do [ -S /tmp/.X11-unix/X1 ] && break; sleep 0.5; done
+exec s6-setuidgid abc env DISPLAY=:1 HOME=/config /usr/bin/openbox

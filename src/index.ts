@@ -1,6 +1,5 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { homedir } from "node:os";
 import { Bot, InlineKeyboard } from "grammy";
 
 const execFileAsync = promisify(execFile);
@@ -19,10 +18,10 @@ function requireEnv(name: string): string {
 const BOT_TOKEN = requireEnv("BOT_TOKEN");
 const ALLOWED_USER_ID = Number(requireEnv("ALLOWED_USER_ID"));
 const OBSIDIAN_VAULT = requireEnv("OBSIDIAN_VAULT");
-// Path to the official Obsidian CLI binary. On the linuxserver image the app
-// runs as user `abc` (uid 1000); the CLI lives under that user's home.
-const OBSIDIAN_BIN =
-  process.env.OBSIDIAN_BIN ?? `${homedir()}/.local/bin/obsidian`;
+// Path to the bundled Obsidian CLI client. On the linuxserver image it ships at
+// /opt/obsidian/obsidian-cli and connects to the running app via the socket in
+// XDG_RUNTIME_DIR (/config/.XDG). Overridable via OBSIDIAN_BIN.
+const OBSIDIAN_BIN = process.env.OBSIDIAN_BIN ?? "/opt/obsidian/obsidian-cli";
 
 if (!Number.isFinite(ALLOWED_USER_ID)) {
   console.error("ALLOWED_USER_ID must be numeric");

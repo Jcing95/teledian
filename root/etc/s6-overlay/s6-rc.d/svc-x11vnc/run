@@ -1,0 +1,7 @@
+#!/usr/bin/with-contenv bash
+# VNC server on :5900 for the one-time GUI config (reach via kubectl port-forward
+# + a VNC client). No password: access is gated by the cluster/port-forward, and
+# it is never exposed through ingress.
+for i in $(seq 1 60); do [ -S /tmp/.X11-unix/X1 ] && break; sleep 0.5; done
+exec s6-setuidgid abc /usr/bin/x11vnc \
+  -display :1 -forever -shared -rfbport 5900 -nopw -noxdamage -quiet

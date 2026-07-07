@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <!-- Single-app "kiosk": always maximize Obsidian, no decorations. Both
+       WM_CLASS variants are matched (Electron uses instance "obsidian",
+       class "Obsidian"). -->
+  <applications>
+    <application class="Obsidian">
+      <maximized>yes</maximized>
+      <decor>no</decor>
+      <focus>yes</focus>
+    </application>
+    <application class="obsidian">
+      <maximized>yes</maximized>
+      <decor>no</decor>
+      <focus>yes</focus>
+    </application>
+  </applications>
+</openbox_config>

@@ -1,7 +1,11 @@
 #!/usr/bin/with-contenv bash
-# Runs the Telegram bot as user `abc` (uid 1000), the same user/session as the
-# Obsidian app — so the official CLI (~/.local/bin/obsidian) connects to that
-# running instance. HOME=/config makes `~` resolve to the persisted hostPath.
+# Runs the Telegram bot as user `abc` (uid 1000), the same user as the Obsidian
+# app — so the bundled CLI client (/opt/obsidian/obsidian-cli) connects to that
+# running instance over its socket in XDG_RUNTIME_DIR. HOME=/config makes `~`
+# resolve to the persisted hostPath.
 cd /app || exit 1
-export HOME=/config
-exec s6-setuidgid abc /usr/local/bin/node /app/dist/index.js
+exec s6-setuidgid abc env \
+  HOME=/config \
+  XDG_RUNTIME_DIR=/config/.XDG \
+  OBSIDIAN_BIN=/opt/obsidian/obsidian-cli \
+  /usr/local/bin/node /app/dist/index.js

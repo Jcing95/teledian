@@ -1,0 +1,9 @@
+#!/usr/bin/with-contenv bash
+# The real Obsidian app on the Xvfb display. Runs LiveSync + the CLI listener
+# (socket in XDG_RUNTIME_DIR). Restarts automatically if it exits.
+mkdir -p /config/.XDG
+chown abc:abc /config/.XDG 2>/dev/null || true
+for i in $(seq 1 60); do [ -S /tmp/.X11-unix/X1 ] && break; sleep 0.5; done
+sleep 1   # let openbox settle so the window is managed/maximized
+exec s6-setuidgid abc env DISPLAY=:1 HOME=/config XDG_RUNTIME_DIR=/config/.XDG \
+  /opt/obsidian/obsidian --no-sandbox
